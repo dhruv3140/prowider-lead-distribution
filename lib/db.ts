@@ -26,9 +26,11 @@ export function getPool(): Pool {
     const needsSsl = !/localhost|127\.0\.0\.1/.test(url);
     globalForDb.__prowiderPool = new Pool({
       connectionString: url,
-      max: Number(process.env.PGPOOL_MAX ?? 5),
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
+      max: Number(process.env.PGPOOL_MAX ?? 1),
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 15_000,
+      statement_timeout: 20_000,
+      query_timeout: 20_000,
       ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
     });
   }
@@ -61,9 +63,21 @@ export async function withTransaction<T>(fn: (client: PoolClient) => Promise<T>)
 export async function ensureSchema(): Promise<void> {
   if (!globalForDb.__prowiderSchemaReady) {
     globalForDb.__prowiderSchemaReady = (async () => {
-      const client = await getPool().connect();
+      // Fast path: on a warm database the tables already exist, so every request
+      // only pays for one cheap catalog lookup instead of taking a lock.
+      const pool = getPool();
+      const { rows: existing } = await pool.query<{ present: string | null }>(
+        "SELECT to_regclass('public.providers')::text AS present"
+      );
+      if (existing[0]?.present) return;
+
+      const client = await pool.connect();
       try {
         await client.query('SELECT pg_advisory_lock($1)', [872_341_001]);
+        const { rows: again } = await client.query<{ present: string | null }>(
+          "SELECT to_regclass('public.providers')::text AS present"
+        );
+        if (again[0]?.present) return;
         try {
           await client.query('CREATE EXTENSION IF NOT EXISTS pgcrypto');
         } catch {
