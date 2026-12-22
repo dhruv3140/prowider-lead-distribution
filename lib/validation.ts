@@ -6,9 +6,11 @@ export type LeadInput = {
   description: string;
 };
 
-export type ValidationResult =
-  | { ok: true; value: LeadInput }
-  | { ok: false; errors: Record<string, string> };
+export type ValidationResult = {
+  ok: boolean;
+  value?: LeadInput;
+  errors?: Record<string, string>;
+};
 
 const SERVICE_CODES = new Set(['SERVICE_1', 'SERVICE_2', 'SERVICE_3']);
 
