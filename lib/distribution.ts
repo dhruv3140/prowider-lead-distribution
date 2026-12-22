@@ -31,9 +31,11 @@ export type CreateLeadResult =
 
 export class UnknownServiceError extends Error {}
 
-type AllocationAttempt =
-  | { allocated: true; providers: ProviderInfo[] }
-  | { allocated: false; reason: string };
+type AllocationAttempt = {
+  allocated: boolean;
+  providers?: ProviderInfo[];
+  reason?: string;
+};
 
 /**
  * Core allocation for one lead. Must run inside a transaction.
