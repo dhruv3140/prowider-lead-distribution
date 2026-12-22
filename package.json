@@ -9,7 +9,8 @@
     "lint": "next lint",
     "db:migrate": "node scripts/migrate.js",
     "db:seed": "node scripts/seed.js",
-    "db:verify": "node scripts/verify-schema.mjs"
+    "db:verify": "node scripts/verify-schema.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "15.1.6",
